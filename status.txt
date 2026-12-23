@@ -1,0 +1,50 @@
+21:34:38 disk use: free 78287MB; base/.git 1412MB; slots .git 0MB (packs base 1, old 0=0MB private 0=0MB; loose 0=0MB); work 0MB; largest other: /home/runner/work/open-math-agents/open-math-agents/flaghold=75 /home/runner/work/open-math-agents/open-math-agents/writer-copy.4z9gt4VS=1445 /home/runner/work/open-math-agents/open-math-agents/base=8083 
+21:44:44 disk use: free 29306MB; base/.git 1431MB; slots .git 2913MB (packs base 1, old 0=0MB private 2=10MB; loose 1485=675MB); work 4MB; largest other: /home/runner/work/open-math-agents/open-math-agents/writer-sparse=2581 /home/runner/work/open-math-agents/open-math-agents/backlog=8083 /home/runner/work/open-math-agents/open-math-agents/base=8113 
+21:54:46 disk use: free 21167MB; base/.git 1414MB; slots .git 3734MB (packs base 1, old 1=1375MB private 17=118MB; loose 3886=1167MB); work 6MB; largest other: /home/runner/work/open-math-agents/open-math-agents/backlog=2291 /home/runner/work/open-math-agents/open-math-agents/writer-sparse=2581 /home/runner/work/open-math-agents/open-math-agents/base=8090 
+22:04:49 disk use: free 15577MB; base/.git 1463MB; slots .git 3864MB (packs base 1, old 1=1375MB private 38=435MB; loose 2081=978MB); work 8MB; largest other: /home/runner/work/open-math-agents/open-math-agents/writer-sparse=2581 /home/runner/work/open-math-agents/open-math-agents/backlog=8090 /home/runner/work/open-math-agents/open-math-agents/base=8151 
+22:14:51 disk use: free 13629MB; base/.git 1742MB; slots .git 5915MB (packs base 1, old 1=1375MB private 41=545MB; loose 4563=1527MB); work 9MB; largest other: /home/runner/work/open-math-agents/open-math-agents/writer-sparse=2581 /home/runner/work/open-math-agents/open-math-agents/backlog=8180 /home/runner/work/open-math-agents/open-math-agents/base=8859 
+22:24:52 disk use: free 13895MB; base/.git 1461MB; slots .git 6746MB (packs base 2, old 2=2763MB private 16=127MB; loose 4992=1387MB); work 7MB; largest other: /home/runner/work/open-math-agents/open-math-agents/writer-sparse=2581 /home/runner/work/open-math-agents/open-math-agents/base=8162 /home/runner/work/open-math-agents/open-math-agents/backlog=8180 
+22:35:07 disk use: free 14910MB; base/.git 1499MB; slots .git 5522MB (packs base 2, old 1=1388MB private 40=337MB; loose 4382=1290MB); work 4MB; largest other: /home/runner/work/open-math-agents/open-math-agents/writer-sparse=2581 /home/runner/work/open-math-agents/open-math-agents/backlog=8180 /home/runner/work/open-math-agents/open-math-agents/base=8205 
+22:44:56 disk use: free 13337MB; base/.git 1452MB; slots .git 5636MB (packs base 2, old 3=2783MB private 47=440MB; loose 4501=1335MB); work 6MB; largest other: /home/runner/work/open-math-agents/open-math-agents/writer-sparse=2581 /home/runner/work/open-math-agents/open-math-agents/base=8161 /home/runner/work/open-math-agents/open-math-agents/backlog=8215 
+22:55:10 disk use: free 12912MB; base/.git 1478MB; slots .git 7442MB (packs base 2, old 3=2783MB private 29=277MB; loose 5388=1893MB); work 6MB; largest other: /home/runner/work/open-math-agents/open-math-agents/writer-sparse=2581 /home/runner/work/open-math-agents/open-math-agents/base=8189 /home/runner/work/open-math-agents/open-math-agents/backlog=8215 
+23:05:50 disk use: free 14692MB; base/.git 1442MB; slots .git 5552MB (packs base 1, old 3=1410MB private 4=36MB; loose 3210=1597MB); work 3MB; largest other: /home/runner/work/open-math-agents/open-math-agents/writer-sparse=2581 /home/runner/work/open-math-agents/open-math-agents/base=8154 /home/runner/work/open-math-agents/open-math-agents/backlog=8215 
+23:06:20 budget (App token, limit 15000): core 13950, graphql 9535, queue 0, busy 31/44
+23:06:20 review disk: 22850 MB free, checkout budget 45
+23:06:20 budget pace: 8 calls/min, 19 min to reset, slots allowed 44
+23:06:35 budget (App token, limit 15000): core 13949, graphql 9533, queue 0, busy 33/44
+23:06:35 review disk: 20013 MB free, checkout budget 45
+23:06:35 budget pace: 6 calls/min, 19 min to reset, slots allowed 44
+dedicated writer credits: 0/0 acknowledged
+23:06:50 budget (App token, limit 15000): core 13949, graphql 9530, queue 0, busy 33/44
+23:06:51 review disk: 17632 MB free, checkout budget 45
+23:06:51 budget pace: 4 calls/min, 19 min to reset, slots allowed 44
+dedicated writer credits: 0/0 acknowledged
+23:07:05 budget (App token, limit 15000): core 13948, graphql 9527, queue 0, busy 34/44
+23:07:05 review disk: 15863 MB free, checkout budget 45
+23:07:05 budget pace: 4 calls/min, 18 min to reset, slots allowed 44
+taken batches: the shared lists could not be read
+backlog: 5 pull requests in this batch
+backlog: backlog batch: reusing private checkout (8153 MiB on disk)
+23:07:17 refresh: base.lock was busy, 21 tries skipped without waiting
+23:07:20 pending: published {"items":989,"prs":29255}
+dedicated writer credits: 0/0 acknowledged
+23:07:21 budget (App token, limit 15000): core 13941, graphql 9524, queue 0, busy 36/44
+23:07:21 review disk: 14772 MB free, checkout budget 45
+23:07:21 budget pace: 11 calls/min, 18 min to reset, slots allowed 44
+backlog: done: 5 looked at (lane 0)
+23:07:36 budget (App token, limit 15000): core 13906, graphql 9517, queue 0, busy 41/44
+23:07:36 review disk: 14710 MB free, checkout budget 45
+23:07:36 budget pace: 54 calls/min, 18 min to reset, slots allowed 44
+dedicated writer credits: 0/0 acknowledged
+23:07:50 budget (App token, limit 15000): core 13906, graphql 9515, queue 0, busy 34/44
+23:07:50 review disk: 14742 MB free, checkout budget 45
+23:07:50 budget pace: 36 calls/min, 18 min to reset, slots allowed 44
+23:07:54 intake: written 2 of 2
+dedicated writer credits: 0/0 acknowledged
+23:08:05 budget (App token, limit 15000): core 13906, graphql 9515, queue 0, busy 36/44
+23:08:05 review disk: 14726 MB free, checkout budget 45
+23:08:05 budget pace: 24 calls/min, 17 min to reset, slots allowed 44
+23:08:20 budget (App token, limit 15000): core 13861, graphql 9513, queue 0, busy 36/44
+23:08:20 review disk: 14652 MB free, checkout budget 45
+23:08:20 budget pace: 76 calls/min, 17 min to reset, slots allowed 44
+dedicated writer credits: 0/0 acknowledged
