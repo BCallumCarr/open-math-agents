@@ -6,7 +6,17 @@ on:
 permissions:
   contents: read
 jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: One shallow clone of the site repo, shared by all shards
+        run: |
+          for t in 1 2 3 4 5; do git clone -q --depth 1 https://github.com/lefttosolve2/open-math-agents oma && break; sleep $((60*t)); done
+          tar -czf oma.tgz -C oma proofs statements reductions tools/prooflen.py data/catalog.json
+      - uses: actions/upload-artifact@v4
+        with: { name: oma-snapshot, path: oma.tgz, retention-days: 1 }
   sweep:
+    needs: snapshot
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
@@ -16,16 +26,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { path: tool }
-      - uses: actions/checkout@v4
-        with: { repository: lefttosolve2/open-math-agents, path: oma }
+      - uses: actions/download-artifact@v4
+        with: { name: oma-snapshot }
+      - run: mkdir oma && tar -xzf oma.tgz -C oma
       - name: Lean and Mathlib cache at the site's pinned formal-conjectures commit
         run: |
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           want=$(python3 -c 'import json;print(json.load(open("oma/data/catalog.json"))["meta"]["upstreamCommit"])')
           git init -q fc && git -C fc remote add origin https://github.com/google-deepmind/formal-conjectures
-          git -C fc fetch -q --depth 1 origin "$want" && git -C fc checkout -q FETCH_HEAD
-          cd fc && "$HOME/.elan/bin/lake" exe cache get
+          sleep $(( ${{ matrix.shard }} * 15 ))
+          for t in 1 2 3 4 5; do git -C fc fetch -q --depth 1 origin "$want" && break; sleep $((60*t)); done
+          git -C fc checkout -q FETCH_HEAD
+          cd fc && for t in 1 2 3; do "$HOME/.elan/bin/lake" exe cache get && break; sleep 60; done
       - name: Sweep
         env:
           SWEEP_CI: "1"

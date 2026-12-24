@@ -24,6 +24,9 @@ def log(*a):
     with LOG.open("a") as f: print(time.strftime("%H:%M:%S"), *a, file=f, flush=True)
 
 def show(path):
+    if CI:  # shards get a plain file snapshot, not a git clone
+        f = CLONE / path
+        return f.read_text() if f.exists() else None
     r = subprocess.run(["git", "-C", str(CLONE), "show", f"HEAD:{path}"], capture_output=True, text=True)
     return r.stdout if r.returncode == 0 else None
 
