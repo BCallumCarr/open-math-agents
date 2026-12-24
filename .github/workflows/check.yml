@@ -1,0 +1,58 @@
+name: check
+on:
+  push:
+    branches: [check-ci]
+permissions:
+  contents: read
+concurrency: { group: check-${{ github.sha }} }
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    outputs:
+      ids: ${{ steps.ids.outputs.ids }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: tool }
+      - id: ids
+        run: echo "ids=$(cd tool/queue && ls *.lean | sed 's/\.lean$//' | python3 -c 'import json,sys;print(json.dumps(sys.stdin.read().split()))')" >> "$GITHUB_OUTPUT"
+      - name: One shallow clone of the site repo, shared by all checks
+        run: |
+          for t in 1 2 3 4 5; do git clone -q --depth 1 https://github.com/lefttosolve2/open-math-agents oma && break; sleep $((60*t)); done
+          tar --exclude=./.git -czf oma.tgz -C oma .
+      - uses: actions/upload-artifact@v4
+        with: { name: oma-full, path: oma.tgz, retention-days: 1 }
+  check:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        id: ${{ fromJson(needs.prep.outputs.ids) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: tool }
+      - uses: actions/download-artifact@v4
+        with: { name: oma-full }
+      - run: mkdir oma && tar -xzf oma.tgz -C oma
+      - name: Lean and Mathlib cache at the pinned formal-conjectures commit
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          want=$(python3 -c 'import json;print(json.load(open("oma/data/catalog.json"))["meta"]["upstreamCommit"])')
+          git init -q fc && git -C fc remote add origin https://github.com/google-deepmind/formal-conjectures
+          for t in 1 2 3 4 5; do git -C fc fetch -q --depth 1 origin "$want" && break; sleep $((30*t)); done
+          git -C fc checkout -q FETCH_HEAD
+          cd fc && for t in 1 2 3; do "$HOME/.elan/bin/lake" exe cache get && break; sleep 60; done
+      - name: Official checker
+        run: |
+          mkdir -p out
+          cp "tool/queue/${{ matrix.id }}.lean" "oma/proofs/${{ matrix.id }}.lean"
+          cd oma && OMA_FC="$GITHUB_WORKSPACE/fc" bash tools/check.sh "proofs/${{ matrix.id }}.lean" "$GITHUB_WORKSPACE/out/${{ matrix.id }}.json" || true
+          python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print(d.get("verdict"),"|",d.get("reason"))' "$GITHUB_WORKSPACE/out/${{ matrix.id }}.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verdict-${{ matrix.id }}
+          path: out/
+          if-no-files-found: ignore
