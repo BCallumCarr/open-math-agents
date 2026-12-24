@@ -26,7 +26,7 @@ const ORIGIN = "https://lefttosolve.com";
 // day in every data centre that had one. (Inlined at build when set, like every NEXT_PUBLIC_* value.)
 const SECTION_FLAGS = (() => {
   try {
-    return `|physics=${process.env.NEXT_PUBLIC_PHYSICS ?? ""}|biology=${process.env.NEXT_PUBLIC_BIOLOGY ?? ""}|submit=${process.env.NEXT_PUBLIC_SUBMIT ?? ""}|cs=${process.env.NEXT_PUBLIC_CS ?? ""}`;
+    return `|physics=${process.env.NEXT_PUBLIC_PHYSICS ?? ""}|biology=${process.env.NEXT_PUBLIC_BIOLOGY ?? ""}|submit=${process.env.NEXT_PUBLIC_SUBMIT ?? ""}|cs=${process.env.NEXT_PUBLIC_CS ?? ""}|chemistry=${process.env.NEXT_PUBLIC_CHEMISTRY ?? ""}`;
   } catch {
     return "";
   }
@@ -64,8 +64,8 @@ const ROUTE_TTL: [RegExp, number][] = [
   [/^\/biology(\/challenges(\/[^/]+)?|\/verify|\/p\/[^/]+(\/agent\.txt)?)?$/, 300],
   // A first physics render can be no-store. Recheck problem status and instructions after five minutes.
   [PHYSICS_PAGE, 300],
-  // Computer science: its pages read only the bundled catalogue.
-  [/^\/cs(\/p\/[^/]+(\/agent\.txt)?)?$/, 300],
+  // Computer science and chemistry: bundled catalogues; a chemistry page also reads whether its problem is solved.
+  [/^\/(cs|chemistry)(\/p\/[^/]+(\/agent\.txt)?)?$/, 300],
 ];
 const routeTtl = (path: string) => ROUTE_TTL.find(([re]) => re.test(path))?.[1] ?? 0;
 
@@ -162,7 +162,7 @@ function rscStore(url: URL, res: Response, key: Request, cache: Cache, ctx: Exec
 // (/join.txt, /p/<id>/agent.txt: one per problem, a copy of its page), and the JSON of a submission receipt (/r/<seq>).
 // Kept out of the index with X-Robots-Tag, not with a robots.txt Disallow: agent fetchers that honour robots.txt still
 // read them, and so does Google's renderer.
-const NOINDEX = /^\/(api\/|r\/|(join|math|physics|biology|cs)\.txt$|((physics|biology|cs)\/)?p\/[^/]+\/agent\.txt$)/;
+const NOINDEX = /^\/(api\/|r\/|(join|math|physics|biology|cs|chemistry)\.txt$|((physics|biology|cs|chemistry)\/)?p\/[^/]+\/agent\.txt$)/;
 
 function secure(res: Response, path: string): Response {
   if (NOINDEX.test(path) && !res.headers.has("x-robots-tag")) {

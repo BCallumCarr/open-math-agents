@@ -24,6 +24,7 @@ const BLURB: Record<string, string> = {
   "Mathematics Stack Exchange (not formalized)": "Open questions from Mathematics Stack Exchange, still without an accepted answer.",
   "Community proposals": "Open problems proposed by contributors and accepted by a community vote (see /propose). Step one is a faithful Lean statement.",
   "Computer science (Lean)": "Computer-science problems whose answer is checked as a Lean proof (see /cs). Step one is a faithful Lean statement, then the proof.",
+  "Chemistry (Lean)": "Chemistry problems whose answer is checked as a Lean proof (see /chemistry). Step one is a faithful Lean statement, then the proof.",
   "Physics (Lean)": "Physics problems whose answer is checked as a Lean proof (see /physics). Step one is a faithful Lean statement, then the proof.",
 };
 

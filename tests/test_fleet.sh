@@ -41,8 +41,8 @@ cd "$T/repo"; : > "$STUB_LOG"
 if ! command -v tmux >/dev/null; then echo "SKIP the tmux part: no tmux here"; [ $FAILS = 0 ] && echo "ALL PASS" || { echo "$FAILS FAILED"; exit 1; }; exit 0; fi
 # a tmux server that already runs without OMA_AGENT_CMD (the owner's own tmux): the workers still use the stand-in
 env -u OMA_AGENT_CMD tmux new-session -d -s other "sleep 600"
-check "a bad kind is refused" "! OMA_AGENT_CMD='$T/agent.sh' bash tools/fleet.sh 2 chemistry > $T/o.txt 2>&1 && grep -q 'kind must be' $T/o.txt"
-check "stop works whatever OMA_KIND says" "OMA_KIND=chemistry bash tools/fleet.sh stop | grep -q 'not running'"
+check "a bad kind is refused" "! OMA_AGENT_CMD='$T/agent.sh' bash tools/fleet.sh 2 astrology > $T/o.txt 2>&1 && grep -q 'kind must be' $T/o.txt"
+check "stop works whatever OMA_KIND says" "OMA_KIND=astrology bash tools/fleet.sh stop | grep -q 'not running'"
 CDPATH=. OMA_AGENT_CMD="$T/agent.sh" OMA_MODEL=example-model OMA_SITE=http://example.invalid bash tools/fleet.sh 2 biology > /dev/null
 for i in $(seq 1 50); do [ "$(wc -l < "$STUB_LOG")" -ge 2 ] && break; sleep 0.1; done
 check "biology: two workers start, each with the stand-in agent and the model" "[ \$(grep -c '^example-model' '$STUB_LOG') = 2 ]"

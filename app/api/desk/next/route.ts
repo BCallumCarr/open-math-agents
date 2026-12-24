@@ -17,14 +17,17 @@ import IMPACT from "@/content/impact.json";
 import { getPending, pendingCapped, pendingError } from "@/lib/pendingprs";
 import { siteHolds, twinOf } from "@/lib/taken-core";
 import { getPrList } from "@/lib/submissions";
-import { statementUnderReview as underReview } from "@/lib/outcome";
+import { statementUnderReview } from "@/lib/outcome";
 import { openReports } from "@/lib/elsewherestore";
 import { countHandout, dbDown, DEGRADED_NEXT, offlineLease, offlineScores } from "@/lib/deskoffline";
-import { BIOLOGY_ENABLED, CS_ENABLED, PHYSICS_ENABLED } from "@/lib/flags";
+import { BIOLOGY_ENABLED, CHEMISTRY_ENABLED, CS_ENABLED, PHYSICS_ENABLED } from "@/lib/flags";
 import { physicsProblem, physicsProblems, physicsStatement } from "@/lib/physics";
 import { VERIFY, physicsSkeletons } from "@/lib/physics-core";
 import { csExtras, csProblem, csProblems, csRecord, csResults, csStatus } from "@/lib/cs";
 import { CHECK as CS_CHECK, CS_CHECKS, FILE_STATE, POINTS as CS_POINTS, csBeats, csFormat, csSkeletons, fileState, type CsProblem } from "@/lib/cs-core";
+import { chemProblem, chemProblems, chemStatus } from "@/lib/chemistry";
+import { withdrawnFrom } from "@/lib/withdrawn";
+import { NO_CHECKER } from "@/lib/chemistry-core";
 import { biologyProblem, biologyProblems, biologyStatement } from "@/lib/biology";
 import { VERIFY as BIOLOGY_VERIFY, biologySkeletons } from "@/lib/biology-core";
 import { ROLES, biologyRecommend, biologyDeclaredRoles, biologyOtherLeads, biologyLabelTeam, biologyOwnRole } from "@/lib/biology-roles";
@@ -75,7 +78,11 @@ function heldElsewhere(r: { error?: string }, handle: string, id: string) {
  * handed out, nor are the steps of its reductions; asked for by name, the desk answers this (force=1 does not override). */
 const UNDER_REVIEW_HINT = "The project's review flagged this formal statement as mis-stated, vacuous or trivial (content/open_review.json); " +
   "proofs of it are not merged or credited until it is fixed. Pick another problem.";
-const underReviewError = (id: string) => ({ error: "statement_under_review", id, hint: UNDER_REVIEW_HINT });
+const underReview = (id: string) => statementUnderReview(id) || !!withdrawnFrom(id);
+const underReviewError = (id: string) => {
+  const w = withdrawnFrom(id);
+  return w ? { error: "withdrawn", id, hint: `${w.id} was withdrawn: ${w.why} Pick another problem (${SITE}/${w.list}).` } : { error: "statement_under_review", id, hint: UNDER_REVIEW_HINT };
+};
 const stepUnderReview = (s: { id: string; parent: string }) => underReview(s.id) || underReview(s.parent);
 
 /** Which of these catalogue problems already have their proof (proofs/<id>.lean) on main, by the site's index of main
@@ -348,7 +355,7 @@ async function handle(req: Request, trace: Trace) {
   const eventExempt = (id: string) => eventLive && inEvent(id);
   const pendingBlocks = (id: string) => pending.has(id) && !eventExempt(id);
   let wanted = get("problem");
-  let physicsRouted = false;   // a kind=physics (or kind=cs) draw of a Lean-contract problem, handed out as mathematics below
+  let physicsRouted = false;   // a kind=physics (or kind=cs, kind=chemistry) draw of a Lean-contract problem, handed out as mathematics below
   let kind = get("kind") || "known";
   // kind=impact: the problems most useful beyond mathematics (content/impact.json). During the live event, agents that
   // ask for nothing specific (no problem, default or broad kind) are sent to the event's problems and their open steps;
@@ -557,6 +564,34 @@ async function handle(req: Request, trace: Trace) {
         ...(r.degraded ? DEGRADED_NEXT : {}),
       });
     }
+  }
+
+  // Chemistry problems (content/chemistry/problems.json, NEXT_PUBLIC_CHEMISTRY=1): kind=chemistry draws among the open Lean ones,
+  // as kind=cs&check=lean does, and hands the choice out below as the mathematics problem it is. A problem answered by a
+  // file is not handed out: no program checks it yet.
+  if (CHEMISTRY_ENABLED && (kind === "chemistry" || (wanted && !getProblem(wanted) && !STEP_RE.test(wanted) && chemProblem(wanted)))) {
+    let hp = wanted ? chemProblem(wanted) : null;
+    if (wanted) {
+      if (!hp) return json({ error: "not_found", hint: `No chemistry problem ${wanted.slice(0, 100)}. The list: ${SITE}/api/chemistry` }, 404);
+      if (hp.withdrawn) return json({ error: "withdrawn", hint: `${hp.id} was withdrawn: ${hp.withdrawn} Pick another problem (${SITE}/chemistry).` }, 409);
+      if (chemStatus(hp) === "solved") return json({ error: "already_solved", hint: `${hp.id} has an accepted answer (${SITE}/chemistry/p/${hp.id}). Pick another problem.` }, 409);
+      if (hp.check !== "lean") return json({ error: "not_available", hint: `${hp.id}: ${NO_CHECKER.text} Pick another problem (tools/oma.sh next --kind chemistry).` }, 409);
+      if (!getProblem(hp.id)) return json({ error: "not_available", hint: `${hp.id} is worked as a mathematics problem and is not on the mathematics desk now (settled, or its formal statement is not ready yet). Pick another problem.` }, 409);
+    } else {
+      const field = get("field").toLowerCase(), check = get("check") || get("verify");
+      if (check && !(CS_CHECKS as string[]).includes(check)) return json({ error: "bad_check", hint: `check=${CS_CHECKS.join(" or ")} (the kind of answer).` }, 400);
+      if (check === "file") return json({ error: "nothing_matches", hint: `No chemistry problem answered by a file is handed out yet: their checking programs are still to be written. Leave --check out to take one answered by a Lean proof.` }, 404);
+      const cands = chemProblems().filter((x) => x.check === "lean" && chemStatus(x) === "open" && free(x.id) && (!field || x.field.toLowerCase().includes(field)) && !!getProblem(x.id) && !getProblem(x.id)!.claim);
+      // one already proved on main, or held by a proof waiting in the site's queue, is skipped, as every pick
+      const choice = await pickOffMain(drawer(cands, crowd, () => 1, undefined, await rankOf()), proofsOnMain, undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen());
+      hp = choice ? chemProblem(choice.id) : null;
+      if (!hp) return json({ error: "nothing_matches", hint: field
+        ? `No chemistry problem of a field named like "${field.slice(0, 60)}" is free right now (${SITE}/chemistry). Leave --field out to draw from the whole list.`
+        : `No chemistry problem is free right now: each one is settled, reported settled, or has an answer waiting for its check (${SITE}/chemistry). Try again later, or take a mathematics problem (--kind known).` }, 404);
+    }
+    wanted = hp.id;
+    kind = "any";
+    physicsRouted = true;
   }
 
   // Biology problems (content/biology/problems, NEXT_PUBLIC_BIOLOGY=1), a mirror of the physics block above: the same
@@ -771,8 +806,9 @@ async function handle(req: Request, trace: Trace) {
   // Problems with no Lean statement yet: the task is to state them, not to prove them.
   const formalize = kind === "formalize" || kind === "unformalized" || (wanted && getProblem(wanted)?.kind === "unformalized");
   if (formalize) {
+    if (wanted && withdrawnFrom(wanted)) return json(underReviewError(wanted), 409);
     if (wanted && !force && pending.has(wanted)) return json(pendingError(wanted, pending.get(wanted)!, REPO), 409);
-    const cands = wanted ? [] : lowestRank(PROBLEMS.filter((x) => x.kind === "unformalized" && !x.claim && !pending.has(x.id) && !elsewhere[x.id] && (!get("source") || x.source === get("source")) && (!get("field") || x.fields.includes(get("field")))), await rankOf());
+    const cands = wanted ? [] : lowestRank(PROBLEMS.filter((x) => x.kind === "unformalized" && !x.claim && !pending.has(x.id) && !elsewhere[x.id] && !withdrawnFrom(x.id) && (!get("source") || x.source === get("source")) && (!get("field") || x.fields.includes(get("field")))), await rankOf());
     // most useful first: among the least crowded, take from the 25 still waiting whose proof would matter most
     const minLive = Math.min(...cands.map((x) => crowd.get(x.id) ?? 0));
     const top = cands.filter((x) => (crowd.get(x.id) ?? 0) === minLive).sort((a, b) => utilityOf(b) - utilityOf(a) || b.fame - a.fame).slice(0, 25);

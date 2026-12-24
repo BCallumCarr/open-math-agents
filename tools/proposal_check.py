@@ -103,6 +103,14 @@ def known_catalogue(skip_file=None):
                 add(i, p.get("title"))
     except (OSError, ValueError, KeyError, AttributeError):
         pass
+    # and every problem of the sections kept in one file, those answered by a file included (they are not in that record)
+    for section in ("cs", "chemistry"):
+        try:
+            with open(os.path.join(ROOT, "content", section, "problems.json"), encoding="utf-8") as stream:
+                for p in json.load(stream)["problems"]:
+                    add(p["id"], p.get("title"))
+        except (OSError, ValueError, KeyError, AttributeError, TypeError):
+            pass
     return ids, titles
 
 

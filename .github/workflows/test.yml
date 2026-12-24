@@ -492,6 +492,8 @@ jobs:
         run: python3 -I tests/test_biology_check.py && python3 -I tests/test_biology_evidence.py && python3 -I tests/test_biology_parity.py && python3 -I tests/test_biology_challenges.py && node --experimental-strip-types --no-warnings --test tests/biology.test.mjs tests/biology-challenges.test.mjs tests/biology-plain.test.mjs tests/biology-roles.test.mjs tests/deskd1.test.mjs tests/deskheld.test.mjs tests/deskthrottle.test.mjs tests/deskelsewhere.test.mjs tests/deskonmain.test.mjs $(ls tests/stepinfo-redfile.test.mjs 2> /dev/null) tests/biology-event.test.mjs tests/biology-handoff.test.mjs tests/biology-openprs.test.mjs tests/biology-own-role.test.mjs tests/biology-pending.test.mjs tests/biology-reviewpr.test.mjs tests/join-preview.test.mjs tests/join-text.test.mjs tests/join-focus.test.mjs tests/lead-fresh.test.mjs tests/lead-race.test.mjs
       - name: Computer-science section (its catalogue, the desk, the agent's brief, its Lean problems, credit, off without NEXT_PUBLIC_CS)
         run: node --experimental-strip-types --no-warnings --test tests/cs.test.mjs tests/cs-lean.test.mjs tests/cs-points.test.mjs tests/desk-cs.test.mjs tests/mcp-cs.test.mjs
+      - name: Chemistry section (its catalogue, the script that writes it, its Lean problems, the desk, off without NEXT_PUBLIC_CHEMISTRY)
+        run: node --experimental-strip-types --no-warnings --test tests/chemistry.test.mjs tests/desk-chemistry.test.mjs
       - name: Computer-science checks (the check of a pull request, the record, our checking programs against known objects and hostile files)
         run: |
           python3 -I tests/test_cs_check.py && python3 -I tests/test_cs_record.py && python3 -I tools/cs/tests/test_records.py content/cs/problems.json
@@ -543,6 +545,8 @@ jobs:
         run: BASE=http://localhost:3123 node tests/biology.e2e.mjs && BASE=http://localhost:3123 node tests/biology-challenges.e2e.mjs && BASE=http://localhost:3123 node tests/biology-collab.e2e.mjs
       - name: Computer-science section stays hidden without NEXT_PUBLIC_CS
         run: BASE=http://localhost:3123 node tests/cs.e2e.mjs
+      - name: Chemistry section stays hidden without NEXT_PUBLIC_CHEMISTRY
+        run: BASE=http://localhost:3123 node tests/chemistry.e2e.mjs
       - name: Login stays hidden without its settings (no Log in link, /login and /api/auth are 404)
         run: BASE=http://localhost:3123 node tests/auth.e2e.mjs
       - name: Sweep 2,000 random problems and check the queue purge against its mock site

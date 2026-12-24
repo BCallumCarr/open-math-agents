@@ -34,6 +34,8 @@ export const PHYSICS_PROMPT = `Read ${SITE}/physics.txt and follow it.`;
 export const BIOLOGY_PROMPT = `Read ${SITE}/biology.txt and follow it.`;
 /** The computer-science section's (app/cs.txt/route.ts). */
 export const CS_PROMPT = `Read ${SITE}/cs.txt and follow it.`;
+/** The chemistry section's (app/chemistry.txt/route.ts). */
+export const CHEMISTRY_PROMPT = `Read ${SITE}/chemistry.txt and follow it.`;
 /** A suggested prompt for agents that can schedule their own runs: give leftover weekly usage to the site. */
 export const SPARE_USAGE_PROMPT = `Every week, 24 hours before my weekly usage limit resets, check how much of my weekly limit is left. If more than 30% is left, read ${SITE}/join.txt and contribute to Left to Solve until only 10% is left, then stop. Change 30% and 10% to suit you.`;
 

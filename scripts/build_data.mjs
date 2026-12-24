@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
 import { levels } from "../lib/levelcore.ts";
 import { csLeanRows } from "./cs_lean_rows.mjs";
+import { chemistryRows } from "./chemistry_rows.mjs";
 import { applyRewrites, loadRewrites } from "./rewrites.mjs";
 
 // fileURLToPath, not URL.pathname: on Windows pathname is "/C:/..." and path.join
@@ -97,6 +98,7 @@ const core = [
   ...communityProposals().map((p) => formalized(p)),
   ...leanPhysics().map((p) => formalized(p)),
   ...leanCs().map((p) => formalized(p)),
+  ...leanChemistry().map((p) => formalized(p)),
 ];
 
 // Community proposals (content/proposals/<id>.json), merged after a community vote (tools/proposal_vote.py) or by a maintainer after review (as those sent through the site's form). They
@@ -161,6 +163,20 @@ function leanCs() {
   const taken = new Set([...catalog.problems, ...extra.problems, ...communityProposals(), ...leanPhysics()].map((p) => p.id).concat(e2.rows.map((r) => r[0])));
   const mine = rows.filter((p) => !taken.has(p.id) || (console.warn(`data/cs_lean.json: ${p.id} is already a catalogue problem, skipped`), false));
   if (mine.length) console.log(`computer science (Lean): ${mine.length} problems`);
+  return mine;
+}
+
+// Chemistry problems answered by a Lean proof (scripts/chemistry_rows.mjs), the same way: their ids are in the same record.
+function leanChemistry() {
+  const rec = path.join(ROOT, "data", "cs_lean.json"), list = path.join(ROOT, "content", "chemistry", "problems.json");
+  if (!fs.existsSync(rec) || !fs.existsSync(list)) return [];
+  const rows = chemistryRows({
+    problems: JSON.parse(fs.readFileSync(list, "utf8")).problems ?? [],
+    record: JSON.parse(fs.readFileSync(rec, "utf8")), statements, on: process.env.NEXT_PUBLIC_CHEMISTRY === "1",
+  });
+  const taken = new Set([...catalog.problems, ...extra.problems, ...communityProposals(), ...leanPhysics(), ...leanCs()].map((p) => p.id).concat(e2.rows.map((r) => r[0])));
+  const mine = rows.filter((p) => !taken.has(p.id) || (console.warn(`content/chemistry: ${p.id} is already a catalogue problem, skipped`), false));
+  if (mine.length) console.log(`chemistry (Lean): ${mine.length} problems`);
   return mine;
 }
 

@@ -36,6 +36,9 @@ env:
   # The computer-science section (/cs, its nav link, the fourth home card, sitemap entries, /cs.txt, /api/cs). On: the
   # owner's go, 23 Dec 2026; "0" turns it off again (leave data/cs_lean.json open then: work begun meanwhile is still judged).
   NEXT_PUBLIC_CS: "1"
+  # The chemistry section (/chemistry, its nav link, the fifth home card, sitemap entries, /chemistry.txt, /api/chemistry), the same
+  # way. On from 24 Dec 2026; "0" turns it off again (its Lean problems stay in data/cs_lean.json: work begun is still judged).
+  NEXT_PUBLIC_CHEMISTRY: "1"
   # "Submit a problem" (/submit, /proposed, the home band; /propose redirects to /submit): the owner's go, 11 Dec 2026.
   # Needs the PROPOSALS_DB binding (cloudflare.config.ts); "0" hides it all again (docs/problem-proposals.md).
   NEXT_PUBLIC_SUBMIT: "1"

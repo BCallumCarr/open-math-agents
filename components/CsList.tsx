@@ -19,8 +19,9 @@ export type CsRow = {
 const PAGE = 40;
 
 /** The computer-science catalogue, in the visual language of components/PhysicsList.tsx (same classes). Filtering is
- * local; rows are drawn forty at a time, so that the page stays light. */
-export default function CsList({ rows, checks, fields, difficulties }: { rows: CsRow[]; checks: [string, string][]; fields: string[]; difficulties: [string, string][] }) {
+ * local; rows are drawn forty at a time, so that the page stays light. The chemistry page uses it too (app/chemistry/page.tsx),
+ * with its own address (`base`) and search words. */
+export default function CsList({ rows, checks, fields, difficulties, base = "/cs", search }: { rows: CsRow[]; checks: [string, string][]; fields: string[]; difficulties: [string, string][]; base?: string; search?: { placeholder: string; label: string } }) {
   const [q, setQ] = useState("");
   const [check, setCheck] = useState("all");
   const [field, setField] = useState("all");
@@ -38,8 +39,8 @@ export default function CsList({ rows, checks, fields, difficulties }: { rows: C
   return (
     <div>
       <div className="searchbar phys-search cs-search">
-        <input className="input q" type="search" placeholder="Search: sorting network, quantum…"
-          value={q} onChange={(e) => pick(setQ)(e.target.value)} aria-label="Search computer-science problems" />
+        <input className="input q" type="search" placeholder={search?.placeholder ?? "Search: sorting network, quantum…"}
+          value={q} onChange={(e) => pick(setQ)(e.target.value)} aria-label={search?.label ?? "Search computer-science problems"} />
         <select className="select" value={field} onChange={(e) => pick(setField)(e.target.value)} aria-label="Field">
           <option value="all">All fields</option>
           {fields.map((f) => <option key={f} value={f}>{f}</option>)}
@@ -60,7 +61,7 @@ export default function CsList({ rows, checks, fields, difficulties }: { rows: C
       <div className="count" aria-live="polite">{`${shown.length.toLocaleString("en-US")} result${shown.length === 1 ? "" : "s"}`}</div>
       <div className="results">
         {shown.slice(0, n).map((r) => (
-          <Link key={r.id} className="row phys-row cs-row" href={`/cs/p/${r.id}`}>
+          <Link key={r.id} className="row phys-row cs-row" href={`${base}/p/${r.id}`}>
             <div>
               <h3>{r.title}</h3>
               <p>{r.excerpt}</p>

@@ -21,17 +21,23 @@ const J = (...f) => JSON.parse(fs.readFileSync(path.join(ROOT, ...f), "utf8"));
 export const san = (id) => id.toLowerCase().replace(/[^a-z0-9]/g, "_");
 export const plain = (t) => String(t ?? "").toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
-/** Every id and title already taken, except by this record itself. */
-export function takenProblems() {
+/** Every id and title already taken, except by this record itself (`except`: nor by that section's own list;
+ * `proposals` false: the community proposals left out). */
+export function takenProblems(except = "cs", proposals = true) {
   const out = [];
   for (const p of J("data", "catalog.json").problems) out.push([p.id, p.title]);
   for (const p of J("data", "extra.json").problems) out.push([p.id, p.title]);
   for (const r of J("data", "extra2.json").rows) out.push([r[0], r[1]]);
   for (const r of JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(ROOT, "data", "extra3.json.gz"))).toString("utf8")).rows) out.push([`mo-${r[0]}`, r[1]]);
-  for (const d of [["content", "proposals"], ["content", "physics", "problems"], ["content", "biology", "problems"]]) {
+  for (const d of [...(proposals ? [["content", "proposals"]] : []), ["content", "physics", "problems"], ["content", "biology", "problems"]]) {
     const dir = path.join(ROOT, ...d);
     if (!fs.existsSync(dir)) continue;
     for (const f of fs.readdirSync(dir)) if (f.endsWith(".json")) { const p = J(...d, f); out.push([p.id ?? f.slice(0, -5), p.title]); }
+  }
+  // the other sections kept in one file
+  for (const s of ["cs", "chemistry"]) {
+    const f = path.join(ROOT, "content", s, "problems.json");
+    if (s !== except && fs.existsSync(f)) for (const p of J("content", s, "problems.json").problems) out.push([p.id, p.title]);
   }
   return out;
 }
@@ -54,6 +60,7 @@ export function updateRecord(old, problems, taken) {
     if (ids.has(san(p.id))) { errors.push(`${p.id}: the id is taken by ${ids.get(san(p.id))}`); continue; }
     if (mine.has(san(p.id)) && mine.get(san(p.id)) !== p.id) { errors.push(`${p.id}: too close to the id ${mine.get(san(p.id))}`); continue; }
     const had = rec.problems[p.id];
+    if (had?.section) { errors.push(`${p.id}: recorded as a ${had.section} problem`); continue; }
     if (!had && titles.has(plain(p.title)) && !rec.distinct.includes(p.id)) { errors.push(`${p.id}: same title as ${titles.get(plain(p.title))}`); continue; }
     if (!had) added.push(p.id);
     mine.set(san(p.id), p.id);
@@ -62,7 +69,7 @@ export function updateRecord(old, problems, taken) {
       difficulty: had?.difficulty ?? level.difficulty, fame: had?.fame ?? level.fame, ref: p.sources?.[0] ?? null,
     };
   }
-  for (const id of Object.keys(rec.problems)) if (!now.has(id)) gone.push(id);
+  for (const id of Object.keys(rec.problems)) if (!now.has(id) && !rec.problems[id].section) gone.push(id);
   const every = new Set(taken.map(([id]) => id));
   for (const [id, t] of Object.entries(rec.twins)) {
     if (!every.has(t.same)) errors.push(`twins ${id}: ${t.same} is not in the catalogue`);
@@ -82,7 +89,7 @@ function main(args) {
   const { rec, errors, added, gone } = updateRecord(old, J("content", "cs", "problems.json").problems, takenProblems());
   if (args.includes("--open")) rec.open = true;
   for (const e of errors) console.error(e);
-  console.log(`${Object.keys(rec.problems).length} recorded, ${added.length} new, ${gone.length} no longer on the list, ${Object.keys(rec.twins).length} already in the catalogue, open: ${rec.open}`);
+  console.log(`${Object.values(rec.problems).filter((r) => !r.section).length} recorded, ${added.length} new, ${gone.length} no longer on the list, ${Object.keys(rec.twins).length} already in the catalogue, open: ${rec.open}`);
   if (errors.length) return 1;
   const text = show(rec);
   if (args.includes("--update")) { fs.writeFileSync(FILE, text); return 0; }

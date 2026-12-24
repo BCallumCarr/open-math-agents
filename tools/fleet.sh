@@ -3,6 +3,7 @@
 #   tools/fleet.sh <n>        start n workers in a tmux session "oma-fleet"
 #   tools/fleet.sh <n> biology   the same, biology problems only (no Lean or mathematics setup needed)
 #   tools/fleet.sh <n> cs     the same, computer-science problems only
+#   tools/fleet.sh <n> chemistry   the same, chemistry problems only
 #   tools/fleet.sh stop       stop them and send what each had checked but not sent yet (their leases expire on
 #                             the desk after 15 minutes)
 #   tools/fleet.sh status
@@ -67,9 +68,9 @@ stop)
     done
   done ;;
 status) tmux list-windows -t "$SESSION" 2>/dev/null || echo "fleet: not running" ;;
-''|*[!0-9]*) sed -n '2,12p' "$0" ;;
+''|*[!0-9]*) sed -n '2,13p' "$0" ;;
 *)
-  case "$KIND" in open|known|warmup|step|physics|biology|cs|any) ;; *) echo "fleet: kind must be open, known, warmup, step, physics, biology, cs or any"; exit 1 ;; esac
+  case "$KIND" in open|known|warmup|step|physics|biology|cs|chemistry|any) ;; *) echo "fleet: kind must be open, known, warmup, step, physics, biology, cs, chemistry or any"; exit 1 ;; esac
   N="$1"; [ "$N" -ge 1 ] && [ "$N" -le 16 ] || { echo "fleet: 1 to 16 workers"; exit 1; }
   tmux has-session -t "$SESSION" 2>/dev/null && { echo "fleet: already running (tools/fleet.sh stop first)"; exit 1; }
   mkdir -p "$ROOT/.oma/fleet"

@@ -14,13 +14,13 @@ test("the tool names the section and its filters", () => {
 });
 test("the list, its filters, and which problems can be taken", async () => {
   const { json } = await run({ section: "cs", limit: 50 });
-  assert.equal(json.total, 7);
+  assert.equal(json.total, 9);
   const by = Object.fromEntries(json.items.map((x) => [x.id, x]));
   assert.equal(by["example-code"].take, "tools/oma.sh next --problem example-code");
   assert.equal(by["example-code"].checked_by, "program");
   assert.equal(by["example-person"].checked_by, "person");
   for (const [id, status] of [["example-gone", "withdrawn"], ["example-done", "solved"], ["example-lean-unlisted", "open"]]) assert.deepEqual([by[id].status, by[id].take], [status, null], id);
-  assert.equal((await run({ section: "cs", check: "lean" })).json.total, 3);
+  assert.equal((await run({ section: "cs", check: "lean" })).json.total, 5);
   assert.equal((await run({ section: "cs", field: "coding", status: "open" })).json.total, 1);
 });
 test("one problem with its brief; an unknown one and a wrong filter are errors", async () => {

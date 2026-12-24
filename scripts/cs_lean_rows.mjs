@@ -7,6 +7,7 @@
 //   problems  id → { title, field, level, difficulty, fame, ref }; difficulty and fame never change once written (the
 //             points of merged work are computed from them) and an id is never taken out, so a pull request opened before
 //             a problem left the list is still judged and work merged on it keeps its page and its credit
+//             "section": "chemistry" marks a chemistry problem (scripts/chemistry_rows.mjs): same record, not listed here
 //   twins     id → { same: catalogue id, why }: the question is already in the catalogue, so it is not listed twice
 export const CS_LEAN_SOURCE = "Computer science (Lean)";
 export const CS_ID = /^[a-z0-9][a-z0-9-]{4,70}$/;
@@ -64,7 +65,7 @@ export function csLeanRows({ problems = [], record, statements = {}, on = false 
   const now = new Map(problems.filter((p) => p && p.check === "lean" && typeof p.id === "string").map((p) => [p.id, p]));
   return Object.keys(known).sort().flatMap((id) => {
     const r = known[id], p = now.get(id);
-    if (!CS_ID.test(id) || Object.hasOwn(twins, id)) return [];
+    if (!CS_ID.test(id) || Object.hasOwn(twins, id) || r.section) return [];
     if (!Object.hasOwn(statements, id) && !(on && p)) return [];
     const title = p?.title ?? r.title, ref = p?.sources?.[0] ?? r.ref ?? null;
     return [{

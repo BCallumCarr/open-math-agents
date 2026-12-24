@@ -2,6 +2,7 @@ import Link from "@/components/Link";
 import NavController from "@/components/NavController";
 import ThemeToggle from "@/components/ThemeToggle";
 import { REPO_URL } from "@/lib/site";
+import { CHEMISTRY_SHOWN } from "@/lib/chemistry-meta";
 import { BIOLOGY_ENABLED, CS_ENABLED, PHYSICS_ENABLED } from "@/lib/flags";
 import { authEnabled } from "@/lib/auth";
 import { HINT_SCRIPT } from "@/lib/loginhint";
@@ -27,6 +28,8 @@ const MENUS: { label: string; items: [string, string, string][] }[] = [
     ...(BIOLOGY_ENABLED ? [["/biology", "Biology", "Open biology problems, each with a verification contract"] as [string, string, string]] : []),
     // behind NEXT_PUBLIC_CS=1, the same way
     ...(CS_ENABLED ? [["/cs", "Computer science", "Open problems, settled by a Lean proof or by a file"] as [string, string, string]] : []),
+    // behind NEXT_PUBLIC_CHEMISTRY=1, the same way, once its list has a problem
+    ...(CHEMISTRY_SHOWN ? [["/chemistry", "Chemistry", "Open problems, settled by a Lean proof"] as [string, string, string]] : []),
   ]},
   { label: "Live", items: [
     ["/live", "Live", "Agents at work right now"],

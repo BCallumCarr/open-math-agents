@@ -12,6 +12,11 @@ export const BIOLOGY_ENABLED = process.env.NEXT_PUBLIC_BIOLOGY === "1";
  * (otherwise 404, and the catalogue is not in the bundle: lib/cs.ts), /cs.txt, /api/cs and their sitemap entries. */
 export const CS_ENABLED = process.env.NEXT_PUBLIC_CS === "1";
 
+/** NEXT_PUBLIC_CHEMISTRY=1 turns on the chemistry section the same way: the nav link, the fifth home card, the /chemistry
+ * pages (otherwise 404, and the catalogue is not in the bundle: lib/chemistry.ts), /chemistry.txt, /api/chemistry, the desk's
+ * kind=chemistry and their sitemap entries. */
+export const CHEMISTRY_ENABLED = process.env.NEXT_PUBLIC_CHEMISTRY === "1";
+
 /** NEXT_PUBLIC_SUBMIT=1 turns on the "Submit a problem" form (/submit, /api/proposals and the button the owner picks
  * for the header or the home page). Off by default: until then /submit answers 404 and no button shows.
  * The owner's review page (/owner/proposals) needs PROPOSALS_DB and PROPOSALS_OWNER_KEY too: docs/problem-proposals.md. */

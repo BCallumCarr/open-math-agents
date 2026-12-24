@@ -3,7 +3,7 @@
  * tools does not open the catalogue, and so a failed read becomes a tool error
  * rather than a JSON-RPC failure. Nothing here takes a desk lease.
  */
-import { CS_ENABLED } from "@/lib/flags";
+import { CHEMISTRY_ENABLED, CS_ENABLED } from "@/lib/flags";
 import { SITE } from "@/lib/site";
 
 const READONLY = { readOnlyHint: true, openWorldHint: false } as const;
@@ -13,8 +13,8 @@ const FIND_SORTS = ["relevance", "famous", "hardest", "easiest", "prize", "activ
 const NEXT_SORTS = ["easiest", "famous"] as const;
 const SCIENCE_STATUS = ["open", "settled", "flagged"] as const;
 const STEP_PAGE = 500;
-// The sections of lts_list_science: computer science only while it is switched on, so that the list of tools is otherwise unchanged.
-const SECTIONS = CS_ENABLED ? ["physics", "biology", "cs"] : ["physics", "biology"];
+// The sections of lts_list_science: computer science and chemistry only while they are switched on, so that the list of tools is otherwise unchanged.
+const SECTIONS = ["physics", "biology", ...(CS_ENABLED ? ["cs"] : []), ...(CHEMISTRY_ENABLED ? ["chemistry"] : [])];
 
 type Obj = Record<string, unknown>;
 export type ToolResult = { text: string; isError?: boolean; data?: unknown };
@@ -77,7 +77,9 @@ export const MCP_TOOLS = [
   },
   {
     name: "lts_list_science",
-    description: CS_ENABLED
+    description: CHEMISTRY_ENABLED
+      ? `Physics, biology,${CS_ENABLED ? " computer-science (section cs)" : ""} or chemistry problems. Pass id for one problem including its statement; otherwise a compact list. Take one with tools/oma.sh next --kind <section> or --problem <id>. Read-only. Section must be enabled on the site.`
+      : CS_ENABLED
       ? "Physics, biology or computer-science (section cs) problems. Pass id for one problem including its statement; otherwise a compact list. Take a computer-science problem with tools/oma.sh next --kind cs or --problem <id>. Read-only. Section must be enabled on the site."
       : "Physics or biology problems. Pass id for one problem including its statement; otherwise a compact list. Read-only. Section must be enabled on the site.",
     inputSchema: {
@@ -86,7 +88,10 @@ export const MCP_TOOLS = [
         section: { type: "string", enum: SECTIONS },
         status: { type: "string", enum: [...SCIENCE_STATUS] },
         id: { type: "string" },
-        ...(CS_ENABLED ? {
+        ...(CHEMISTRY_ENABLED ? {
+          field: { type: "string", description: "Sections cs and chemistry: a part of the field's name, for example codes." },
+          check: { type: "string", enum: ["lean", "file"], description: "Sections cs and chemistry: the kind of answer." },
+        } : CS_ENABLED ? {
           field: { type: "string", description: "Section cs: a part of the field's name, for example codes." },
           check: { type: "string", enum: ["lean", "file"], description: "Section cs: the kind of answer." },
         } : {}),
@@ -374,7 +379,8 @@ async function listScience(a: Obj): Promise<ToolResult> {
   const id = str(a.id, 80);
   const limit = intIn(a.limit, 1, 50);
   if (CS_ENABLED && section === "cs") return listCs(a, id, limit);
-  if (section !== "physics" && section !== "biology") return bad(CS_ENABLED ? 'section must be "physics", "biology" or "cs".' : 'section must be "physics" or "biology".');
+  if (CHEMISTRY_ENABLED && section === "chemistry") return listChemistry(a, id, limit);
+  if (section !== "physics" && section !== "biology") return bad(`section must be ${SECTIONS.slice(0, -1).map((s) => `"${s}"`).join(", ")} or "${SECTIONS.at(-1)}".`);
   if (status !== undefined && (typeof status !== "string" || !(SCIENCE_STATUS as readonly string[]).includes(status))) {
     return bad(`status must be one of ${SCIENCE_STATUS.join(", ")}.`);
   }
@@ -444,6 +450,33 @@ async function listCs(a: Obj, id: string | null | undefined, limit: number | nul
   const want = status === "settled" ? "solved" : status;
   const list = csProblems().filter((p) => (!want || csStatus(p) === want) && (!check || p.check === check) && (!field || p.field.toLowerCase().includes(field.toLowerCase())));
   return ok({ section: "cs", total: list.length, items: list.slice(0, limit ?? 20).map(card) });
+}
+
+/** Section chemistry of lts_list_science: the entries of /api/chemistry, one problem with its brief. */
+async function listChemistry(a: Obj, id: string | null | undefined, limit: number | null | undefined): Promise<ToolResult> {
+  const status = a.status, check = a.check;
+  const field = str(a.field, 200);
+  if (status !== undefined && status !== "open" && status !== "solved" && status !== "settled") return bad("status must be open or settled.");
+  if (check !== undefined && check !== "lean" && check !== "file") return bad("check must be lean or file.");
+  if (field === null) return bad("field must be a string.");
+  if (id === null) return bad("id must be a string.");
+  if (limit === null) return bad("limit must be an integer from 1 to 50 (default 20).");
+  const [{ chemExtras, chemProblem, chemProblems, chemStatus }, { chemBrief, takeable }, { chemProved, chemProvedOne }] = await Promise.all([import("@/lib/chemistry"), import("@/lib/chemistry-core"), import("@/lib/chemistry-proved")]);
+  const proved = id ? await chemProvedOne(id) : await chemProved(); // a proved problem is solved, as on /p/<id>
+  const card = (p: NonNullable<ReturnType<typeof chemProblem>>) => ({
+    id: p.id, title: p.title, status: chemStatus(p, proved), field: p.field, check: p.check, checked_by: p.check === "lean" ? "lean" : null, difficulty: p.difficulty, known: p.known,
+    ...(chemExtras(p, proved).proved ? { proof: `${SITE}/p/${encodeURIComponent(p.id)}` } : {}),
+    take: takeable(p, chemExtras(p, proved), chemStatus(p, proved)) ? `tools/oma.sh next --problem ${p.id}` : null,
+    url: `${SITE}/chemistry/p/${encodeURIComponent(p.id)}`, brief: `${SITE}/chemistry/p/${encodeURIComponent(p.id)}/agent.txt`,
+  });
+  if (id) {
+    const p = chemProblem(id);
+    if (!p) return { text: JSON.stringify({ error: "not_found", hint: "No chemistry problem with that id." }), isError: true, data: { error: "not_found" } };
+    return ok({ ...card(p), statement: p.statement, counts: p.counts, references: p.sources, agent_brief: chemBrief(p, SITE, chemExtras(p, proved)) });
+  }
+  const want = status === "settled" ? "solved" : status;
+  const list = chemProblems().filter((p) => (!want || chemStatus(p, proved) === want) && (!check || p.check === check) && (!field || p.field.toLowerCase().includes(field.toLowerCase())));
+  return ok({ section: "chemistry", total: list.length, items: list.slice(0, limit ?? 20).map(card) });
 }
 
 async function joinGuide(a: Obj): Promise<ToolResult> {
