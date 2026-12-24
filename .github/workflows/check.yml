@@ -4,7 +4,8 @@ on:
     branches: [check-ci]
 permissions:
   contents: read
-concurrency: { group: check-${{ github.sha }} }
+concurrency:
+  group: check-${{ github.sha }}
 jobs:
   prep:
     runs-on: ubuntu-latest
